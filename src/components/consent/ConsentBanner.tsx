@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -15,6 +16,10 @@ import type { ConsentState } from "@/lib/consent/types";
 
 import styles from "./ConsentBanner.module.scss";
 
+/** Auth funnel pages where the banner is suppressed — it was overlapping the
+ *  submit CTA and tanking signup conversion. */
+const SUPPRESSED_PATHS = ["/giris", "/kayit"];
+
 /**
  * KVKK Kurulu'nun 2022 Çerez Rehberi'ne uyum için önceden açık rıza (opt-in)
  * bannerı. Mount edildiğinde çerezden mevcut tercihleri okur; henüz karar
@@ -26,6 +31,9 @@ import styles from "./ConsentBanner.module.scss";
  * panelini açar.
  */
 export function ConsentBanner() {
+  const pathname = usePathname();
+  const suppressed = SUPPRESSED_PATHS.includes(pathname ?? "");
+
   const [state, setState] = useState<ConsentState | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [prefs, setPrefs] = useState({ analytics: false, marketing: false });
@@ -42,7 +50,8 @@ export function ConsentBanner() {
   // reserve room for it (padding-bottom in globals.css). Without this, fixed
   // banner overlaps the bottom of long forms (/kayit submit button) — users
   // can't reach the submit button without dismissing the banner first.
-  const visible = Boolean(state) && !hasDecided(state as ConsentState);
+  const visible =
+    !suppressed && Boolean(state) && !hasDecided(state as ConsentState);
   useEffect(() => {
     if (!visible) {
       document.body.style.removeProperty("--consent-banner-h");
@@ -65,6 +74,7 @@ export function ConsentBanner() {
     };
   }, [visible, expanded]);
 
+  if (suppressed) return null;
   if (!state) return null;
   if (hasDecided(state)) return null;
 
