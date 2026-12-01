@@ -24,7 +24,7 @@ export function SubHeader({
       {leading}
       {title ? (
         <div>
-          <div className={styles.title}>{title}</div>
+          <h1 className={styles.title}>{title}</h1>
           {subtitle ? <div className={styles.subtitle}>{subtitle}</div> : null}
         </div>
       ) : null}
