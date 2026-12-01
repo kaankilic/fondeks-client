@@ -5,7 +5,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* `safe center` keeps centering on tall viewports but falls back to the
+   * flow start when the form is taller than the viewport, so the top of the
+   * card (brand mark on mobile) stays reachable and the submit button isn't
+   * pushed below the fold by negative overflow. */
+  justify-content: safe center;
   gap: 20px;
   padding: 24px 18px;
 

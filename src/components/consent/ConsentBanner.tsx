@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   acceptAll,
@@ -29,6 +29,7 @@ export function ConsentBanner() {
   const [state, setState] = useState<ConsentState | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [prefs, setPrefs] = useState({ analytics: false, marketing: false });
+  const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const current = getConsent();
@@ -36,6 +37,33 @@ export function ConsentBanner() {
     setPrefs({ analytics: current.analytics, marketing: current.marketing });
     return subscribe((next) => setState(next));
   }, []);
+
+  // Publish the banner's live height as a CSS variable so the page below can
+  // reserve room for it (padding-bottom in globals.css). Without this, fixed
+  // banner overlaps the bottom of long forms (/kayit submit button) — users
+  // can't reach the submit button without dismissing the banner first.
+  const visible = Boolean(state) && !hasDecided(state as ConsentState);
+  useEffect(() => {
+    if (!visible) {
+      document.body.style.removeProperty("--consent-banner-h");
+      return;
+    }
+    const el = wrapRef.current;
+    if (!el) return;
+    const publish = () => {
+      document.body.style.setProperty(
+        "--consent-banner-h",
+        `${el.offsetHeight}px`,
+      );
+    };
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.body.style.removeProperty("--consent-banner-h");
+    };
+  }, [visible, expanded]);
 
   if (!state) return null;
   if (hasDecided(state)) return null;
@@ -52,6 +80,7 @@ export function ConsentBanner() {
 
   return (
     <div
+      ref={wrapRef}
       className={styles.wrap}
       role="dialog"
       aria-live="polite"
