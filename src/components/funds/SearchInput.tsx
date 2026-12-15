@@ -49,7 +49,13 @@ export function SearchInput(props: SearchInputProps) {
     if (controlled) return;
 
     const trimmed = query.trim();
-    if (trimmed) track("search_submitted", { query: trimmed, source: "table" });
+    if (trimmed) {
+      track("search_submitted", {
+        query: trimmed,
+        search_term: trimmed,
+        source: "table",
+      });
+    }
     router.push(trimmed ? `/arama?q=${encodeURIComponent(trimmed)}` : "/arama");
   }
 

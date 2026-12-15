@@ -38,11 +38,18 @@ export type AnalyticsEvents = {
   page_view: { path: string; navigation_type?: string };
   navigation_click: { label: string; href: string };
 
-  // Search
-  search_submitted: { query: string; source: SurfaceContext };
+  // Search. `search_term` mirrors `query` so GA4 can register it as a custom
+  // dimension under the vendor-neutral name — `query` stays for backwards
+  // compatibility with reports built against the older schema.
+  search_submitted: {
+    query: string;
+    search_term: string;
+    source: SurfaceContext;
+  };
   search_result_selected: {
     code: string;
     query?: string;
+    search_term?: string;
     source: SurfaceContext;
   };
 
@@ -90,7 +97,11 @@ export type AnalyticsEvents = {
   // Content engagement
   guide_viewed: { slug: string };
   guide_scroll_depth: { slug: string; depth: 25 | 50 | 75 | 100 };
-  search_no_results: { query: string; source: SurfaceContext };
+  search_no_results: {
+    query: string;
+    search_term: string;
+    source: SurfaceContext;
+  };
 
   // Hygiene
   outbound_link_click: { destination: string; host: string; location: string };

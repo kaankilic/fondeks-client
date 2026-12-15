@@ -1,4 +1,3 @@
-import { amplitudeProvider } from "./providers/amplitude";
 import { consoleProvider } from "./providers/console";
 import { ga4Provider } from "./providers/ga4";
 import type {
@@ -23,8 +22,8 @@ export type {
  * swallowing a misbehaving provider so one broken sink can never take down a
  * user interaction.
  *
- * To add a destination later (Amplitude, Woopra, …) write an
- * `AnalyticsProvider` and `register()` it — nothing at the call sites changes.
+ * To add a destination later write an `AnalyticsProvider` and `register()` it
+ * — nothing at the call sites changes.
  */
 
 const providers: AnalyticsProvider[] = [];
@@ -57,7 +56,6 @@ function ensureInitialized() {
   if (initialized) return;
   initialized = true;
   register(ga4Provider);
-  register(amplitudeProvider);
   if (debugEnabled) register(consoleProvider);
 }
 
@@ -94,8 +92,8 @@ export const analytics = {
   },
 
   // Route views flow through the same `track` wire every provider implements,
-  // so GA4, Amplitude and future sinks all see the identical `page_view`
-  // event shape. Call sites keep the convenience `page(url, …)` form.
+  // so every registered sink sees the identical `page_view` event shape. Call
+  // sites keep the convenience `page(url, …)` form.
   page(path: string, params?: Omit<AnalyticsEvents["page_view"], "path">) {
     this.track("page_view", { path, ...params });
   },

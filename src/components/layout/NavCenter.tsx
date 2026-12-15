@@ -112,7 +112,11 @@ export function NavCenter({
       // ifade kullanılır — PII filtresi analitikte, URL'de değildir.
       const sanitized = sanitizeSearchQuery(needle);
       if (sanitized.ok) {
-        track("search_submitted", { query: sanitized.value, source: "nav" });
+        track("search_submitted", {
+          query: sanitized.value,
+          search_term: sanitized.value,
+          source: "nav",
+        });
       }
       router.push(`/arama?q=${encodeURIComponent(needle)}`);
     }
@@ -141,7 +145,11 @@ export function NavCenter({
     reportedEmpty.current.add(needle);
     const sanitized = sanitizeSearchQuery(needle);
     if (sanitized.ok) {
-      track("search_no_results", { query: sanitized.value, source: "nav" });
+      track("search_no_results", {
+        query: sanitized.value,
+        search_term: sanitized.value,
+        source: "nav",
+      });
     }
   }, [showEmpty, needle, track]);
 
@@ -196,6 +204,7 @@ export function NavCenter({
                     track("search_result_selected", {
                       code: hit.code,
                       query: needle,
+                      search_term: needle,
                       source: "nav",
                     })
                   }
