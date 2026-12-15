@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default async function WatchlistPage() {
   const user = await getCurrentUser();
-  const funds = user ? await getWatchlistFunds(user.id) : [];
+  const funds = user ? await getWatchlistFunds() : [];
 
   return (
     <Page>

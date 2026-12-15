@@ -23,6 +23,7 @@ import { breadcrumbSchema, fundSchema } from "@/lib/fondeks/schema";
 import {
   canonicalMeta,
   fundDescription,
+  fundTitle,
   ogMeta,
   twitterMeta,
 } from "@/lib/fondeks/seo";
@@ -38,7 +39,7 @@ export async function generateMetadata({
 
   if (!fund) return { title: "Fon" };
 
-  const title = `${fund.code} — ${fund.name}`;
+  const title = fundTitle(fund);
   const description = fundDescription(fund);
   const path = `/fon/${fund.slug}`;
   const canonical = canonicalMeta(path);
@@ -98,7 +99,7 @@ export default async function FundDetailPage({
   if (slug !== detail.fund.slug) permanentRedirect(`/fon/${detail.fund.slug}`);
 
   const schemas = buildSchemas(detail.fund);
-  const watched = await isWatched(user.id, code);
+  const watched = await isWatched(code);
 
   return (
     <Page>

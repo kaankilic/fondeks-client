@@ -1,47 +1,71 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import { cache } from "react";
-import { and, desc, eq } from "drizzle-orm";
 
-import { db } from "@/db";
-import { watchlist } from "@/db/schema";
+import { SESSION_COOKIE } from "@/lib/auth/cookie";
+import { getFund } from "@/lib/fondeks/queries";
 import type { Fund } from "@/lib/fondeks/types";
 
-import { getFund } from "@/lib/fondeks/queries";
+/**
+ * The watchlist lives on the external user service at `api.fondeks.com`, scoped
+ * to the signed-in account through the Sanctum bearer token stored in the
+ * session cookie. Reads go through GET /user/watchlist and are per-request
+ * deduped with React's `cache`; a request without a token (or one the API
+ * refuses) resolves to an empty list so public screens render rather than
+ * error.
+ */
 
-/** The fund codes a user follows, newest first. */
-export const getWatchedCodes = cache(
-  async (userId: string): Promise<string[]> => {
-    const rows = await db
-      .select({ code: watchlist.fundCode })
-      .from(watchlist)
-      .where(eq(watchlist.userId, userId))
-      .orderBy(desc(watchlist.createdAt));
-    return rows.map((row) => row.code);
-  },
-);
+function apiBase(): string {
+  return (process.env.NEXT_PUBLIC_API_URL ?? "https://api.fondeks.com").replace(
+    /\/$/,
+    "",
+  );
+}
+
+async function bearerHeaders(): Promise<HeadersInit | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/json",
+  };
+}
+
+/** The fund codes the signed-in user follows, newest first as the API returns them. */
+export const getWatchedCodes = cache(async (): Promise<string[]> => {
+  const headers = await bearerHeaders();
+  if (!headers) return [];
+
+  try {
+    const response = await fetch(`${apiBase()}/user/watchlist`, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) return [];
+    const data = (await response.json()) as { codes?: string[] };
+    return data.codes ?? [];
+  } catch {
+    return [];
+  }
+});
 
 /** Whether a single fund is on the user's list — used to set the button state. */
-export const isWatched = cache(
-  async (userId: string, code: string): Promise<boolean> => {
-    const [row] = await db
-      .select({ id: watchlist.id })
-      .from(watchlist)
-      .where(and(eq(watchlist.userId, userId), eq(watchlist.fundCode, code)))
-      .limit(1);
-    return Boolean(row);
-  },
-);
+export const isWatched = cache(async (code: string): Promise<boolean> => {
+  const codes = await getWatchedCodes();
+  return codes.includes(code);
+});
 
 /**
- * The full funds a user follows. The codes live in the DB but the fund data
- * comes from the external API, so each code is resolved through {@link getFund}
- * (itself cached); codes the API can no longer serve are dropped.
+ * The full funds the user follows. Codes come from the user service; each one
+ * is resolved through {@link getFund} against the fund service (itself cached).
+ * Codes the fund service can no longer serve are dropped.
  */
-export const getWatchlistFunds = cache(
-  async (userId: string): Promise<Fund[]> => {
-    const codes = await getWatchedCodes(userId);
-    const funds = await Promise.all(codes.map((code) => getFund(code)));
-    return funds.filter((fund): fund is Fund => fund !== null);
-  },
-);
+export const getWatchlistFunds = cache(async (): Promise<Fund[]> => {
+  const codes = await getWatchedCodes();
+  const funds = await Promise.all(codes.map((code) => getFund(code)));
+  return funds.filter((fund): fund is Fund => fund !== null);
+});

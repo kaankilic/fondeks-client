@@ -61,7 +61,7 @@ export default async function ComparePage({
   const codes = parseCodes(fonlar);
   const [resolved, watched] = await Promise.all([
     Promise.all(codes.map((code) => getFund(code))),
-    getWatchedCodes(user.id),
+    getWatchedCodes(),
   ]);
   const funds = resolved.filter((fund): fund is Fund => fund !== null);
 
