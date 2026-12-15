@@ -30,6 +30,41 @@ import {
 const BUDGET = 158;
 
 /**
+ * Characters the per-page `<title>` is written to. The `title.template` in
+ * `app/layout.tsx` appends ` · Fondeks` (10 chars) at render time, so this
+ * budget is set so title + template stays under the ~60 char SERP cutoff.
+ */
+const TITLE_BUDGET = 50;
+
+const TITLE_SEO_SUFFIX = " — Getiri, Fiyat, Analiz";
+const TITLE_SHORT_SUFFIX = " — Getiri, Fiyat";
+
+/**
+ * The `<title>` for a fund's page. Follows the SEO contract
+ * `{Name} ({Code}) — Getiri, Fiyat, Analiz` so every snippet names the fund up
+ * front and signals the three things people searching a fund code want
+ * (current price, return, deeper analysis). Falls back by trimming the suffix
+ * and then the name when the fund name is long enough that the full form
+ * would overflow the SERP cutoff.
+ */
+export function fundTitle(fund: Fund): string {
+  const idSuffix = ` (${fund.code})`;
+  const base = `${fund.name}${idSuffix}`;
+
+  if (base.length + TITLE_SEO_SUFFIX.length <= TITLE_BUDGET) {
+    return `${base}${TITLE_SEO_SUFFIX}`;
+  }
+  if (base.length + TITLE_SHORT_SUFFIX.length <= TITLE_BUDGET) {
+    return `${base}${TITLE_SHORT_SUFFIX}`;
+  }
+
+  // Last resort: trim the fund name to make room for the code and an ellipsis.
+  const room = TITLE_BUDGET - idSuffix.length - 1;
+  const trimmed = fund.name.slice(0, Math.max(1, room)).trimEnd();
+  return `${trimmed}…${idSuffix}`;
+}
+
+/**
  * Joins what fits and stops there, so a description ends on a whole clause
  * rather than mid-figure. The first clause is kept whichever length it is:
  * something that identifies the page beats nothing.
