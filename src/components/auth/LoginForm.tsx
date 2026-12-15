@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { signInAction, type AuthFormState } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,11 @@ const EMPTY: AuthFormState = {};
 export function LoginForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState(signInAction, EMPTY);
   const { track } = useAnalytics();
+
+  // See RegisterForm — the server-action attribute is a `javascript: throw`
+  // placeholder until React hydrates; keep the submit disabled until then.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
   // A successful sign-in redirects, so the component unmounts without ever
   // reaching a "success" state here — only failures come back as new state.
@@ -61,6 +66,7 @@ export function LoginForm({ next }: { next?: string }) {
         name="email"
         type="email"
         autoComplete="email"
+        required
         defaultValue={state.values?.email}
         aria-invalid={Boolean(state.fieldErrors?.email)}
         className={styles.input}
@@ -79,6 +85,7 @@ export function LoginForm({ next }: { next?: string }) {
         name="password"
         type="password"
         autoComplete="current-password"
+        required
         aria-invalid={Boolean(state.fieldErrors?.password)}
         className={`${styles.input} ${styles.password}`}
         placeholder="••••••••••"
@@ -86,7 +93,7 @@ export function LoginForm({ next }: { next?: string }) {
       <FieldError messages={state.fieldErrors?.password} />
 
       <div className={styles.submit}>
-        <Button type="submit" size="lg" block disabled={pending}>
+        <Button type="submit" size="lg" block disabled={pending || !hydrated}>
           {pending ? "Giriş yapılıyor…" : "Giriş Yap"}
         </Button>
       </div>

@@ -23,6 +23,13 @@ export function RegisterForm({ next }: { next?: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  // Server actions only run once React hydrates and binds the form's action.
+  // Until then the generated action attribute is a javascript: throw, so a
+  // very fast click under slow JS would silently fail. Disable the submit
+  // until hydration confirms we can actually dispatch.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+
   const strength = useMemo(() => scorePassword(password), [password]);
   // Only flag a mismatch once the second field has something in it, so the
   // hint doesn't fire while the user is still typing the confirmation.
@@ -75,6 +82,8 @@ export function RegisterForm({ next }: { next?: string }) {
         id="name"
         name="name"
         autoComplete="name"
+        required
+        minLength={2}
         defaultValue={state.values?.name}
         aria-invalid={Boolean(state.fieldErrors?.name)}
         className={styles.input}
@@ -90,6 +99,7 @@ export function RegisterForm({ next }: { next?: string }) {
         name="email"
         type="email"
         autoComplete="email"
+        required
         defaultValue={state.values?.email}
         aria-invalid={Boolean(state.fieldErrors?.email)}
         className={styles.input}
@@ -106,6 +116,8 @@ export function RegisterForm({ next }: { next?: string }) {
           name="password"
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
+          required
+          minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           aria-invalid={Boolean(state.fieldErrors?.password)}
@@ -149,6 +161,8 @@ export function RegisterForm({ next }: { next?: string }) {
           name="confirmPassword"
           type={showConfirm ? "text" : "password"}
           autoComplete="new-password"
+          required
+          minLength={8}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           aria-invalid={mismatch || Boolean(state.fieldErrors?.confirmPassword)}
@@ -175,6 +189,7 @@ export function RegisterForm({ next }: { next?: string }) {
           <input
             type="checkbox"
             name="termsAccepted"
+            required
             aria-invalid={Boolean(state.fieldErrors?.termsAccepted)}
           />
           <span>
@@ -190,6 +205,7 @@ export function RegisterForm({ next }: { next?: string }) {
           <input
             type="checkbox"
             name="kvkkAcknowledged"
+            required
             aria-invalid={Boolean(state.fieldErrors?.kvkkAcknowledged)}
           />
           <span>
@@ -205,6 +221,7 @@ export function RegisterForm({ next }: { next?: string }) {
           <input
             type="checkbox"
             name="ageConfirmed"
+            required
             aria-invalid={Boolean(state.fieldErrors?.ageConfirmed)}
           />
           <span>18 yaşından büyük olduğumu beyan ederim.</span>
@@ -221,7 +238,7 @@ export function RegisterForm({ next }: { next?: string }) {
       </fieldset>
 
       <div className={styles.submit}>
-        <Button type="submit" size="lg" block disabled={pending}>
+        <Button type="submit" size="lg" block disabled={pending || !hydrated}>
           {pending ? "Hesap oluşturuluyor…" : "Hesap Oluştur"}
         </Button>
       </div>
